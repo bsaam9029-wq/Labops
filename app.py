@@ -9,7 +9,7 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 
 @app.get("/")
 def index():
-    return send_from_directory("static", "index.html")
+return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
 
 @app.post("/api/chat")
 def chat():
