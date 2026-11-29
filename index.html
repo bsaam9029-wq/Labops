@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LabOps – Laboratory Management with Autonomous Agents</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8edee;--panel:#f7f9f9;--ink:#13232b;--mute:#5b6c74;--line:#c5d0d3;--sig:#006d77;--sig2:#d6ecee;--warn:#c77d0a;--bad:#b3362b;--ok:#2f7d4f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1f;--panel:#17262d;--ink:#e3eef0;--mute:#8fa4ab;--line:#2b3f47;--sig:#4fc3cc;--sig2:#16363b;--warn:#e8a43a;--bad:#ef7b6e;--ok:#6cc58d}}
+:root[data-theme="dark"]{--bg:#0f1a1f;--panel:#17262d;--ink:#e3eef0;--mute:#8fa4ab;--line:#2b3f47;--sig:#4fc3cc;--sig2:#16363b;--warn:#e8a43a;--bad:#ef7b6e;--ok:#6cc58d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;margin:0}
+header{padding:20px 20px 0;max-width:1000px;margin:auto}
+header h1{font-size:28px;line-height:1.15}
+header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+nav{display:flex;gap:4px;max-width:1000px;margin:18px auto 0;padding:0 20px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:500 15px "IBM Plex Sans",sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--sig)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
+main{max-width:1000px;margin:auto;padding:20px}
+section[hidden]{display:none}
+.agents{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.agent{font-size:13px;border:1px solid var(--line);background:var(--panel);padding:4px 10px;border-radius:4px}
+.agent i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+.agent.on{border-color:var(--sig);background:var(--sig2)}
+.chat{background:var(--panel);border:1px solid var(--line);border-radius:6px;height:56vh;min-height:320px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:10px 12px;border-radius:6px;border:1px solid var(--line)}
+.msg.u{align-self:flex-end;background:var(--sig);color:#fff;border-color:var(--sig)}
+:root[data-theme="dark"] .msg.u{color:#06262a}
+.msg.a{align-self:flex-start;background:var(--bg)}
+.trace{font-size:12.5px;color:var(--mute);margin-bottom:6px}
+.msg ul,.msg ol{margin:6px 0;padding-left:20px}
+.msg p{margin:4px 0}
+.row{display:flex;gap:8px;margin-top:10px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:9px 10px}
+.row input{flex:1;min-width:0}
+.btn{background:var(--sig);color:#fff;border:0;border-radius:4px;padding:9px 14px;font:500 14px "IBM Plex Sans",sans-serif;cursor:pointer}
+:root[data-theme="dark"] .btn{color:#06262a}
+.btn.sec{background:none;color:var(--sig);border:1px solid var(--sig)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 11px;font:13px "IBM Plex Sans",sans-serif;color:var(--ink);cursor:pointer}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;min-width:620px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px}
+tr:last-child td{border-bottom:0}
+.st{font-size:13px;font-weight:500}
+.st.Operational,.st.Resolved{color:var(--ok)}
+.st.Maintenance,.st.Open{color:var(--bad)}
+.st.Progress{color:var(--warn)}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:16px}
+form.grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+form.grid .full{grid-column:1/-1}
+.report{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;margin-top:14px}
+.report h3{margin:14px 0 4px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:4px;font-size:14px}
+@media (max-width:600px){.chat{height:38vh;min-height:220px}header h1{font-size:24px}}
+@media print{header,nav,.noprint{display:none}}
+@media (prefers-reduced-motion:no-preference){.msg{animation:in .15s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<header>
+<h1>LabOps</h1>
+<p>Computer Engineering laboratory management. Five specialized agents answer questions, diagnose faults, manage inventory and requests, recommend fixes and write reports.</p>
+</header>
+<nav role="tablist" id="tabs">
+<button role="tab" aria-selected="true" data-t="chat">Assistant</button>
+<button role="tab" aria-selected="false" data-t="inv">Inventory</button>
+<button role="tab" aria-selected="false" data-t="req">Maintenance requests</button>
+<button role="tab" aria-selected="false" data-t="rep">Reports</button>
+</nav>
+<main>
+<section id="chat">
+<div class="agents" id="agents"></div>
+<div class="chat" id="log" aria-live="polite"></div>
+<div class="chips" id="chips"></div>
+<form class="row" id="f"><input id="q" placeholder="Ask about equipment, describe a problem, or request a report" autocomplete="off" aria-label="Message"><button class="btn">Send</button></form>
+</section>
+<section id="inv" hidden>
+<h2 style="margin-bottom:10px">Equipment inventory</h2>
+<div class="tw"><table><thead><tr><th>Equipment</th><th>Lab</th><th>Available / Total</th><th>Status</th><th></th></tr></thead><tbody id="invb"></tbody></table></div>
+</section>
+<section id="req" hidden>
+<h2 style="margin-bottom:10px">Maintenance requests</h2>
+<form class="grid" id="rf">
+<label>Equipment<select id="re"></select></label>
+<label>Reported by<input id="rn" placeholder="Name or student ID" required></label>
+<label>Priority<select id="rp"><option>Low</option><option selected>Medium</option><option>High</option></select></label>
+<label class="full">Problem description<textarea id="rd" rows="2" required placeholder="What happens, and when?"></textarea></label>
+<div class="full"><button class="btn">Submit request</button></div>
+</form>
+<div class="tw"><table><thead><tr><th>#</th><th>Equipment</th><th>Problem</th><th>Priority</th><th>Status</th></tr></thead><tbody id="reqb"></tbody></table></div>
+</section>
+<section id="rep" hidden>
+<div class="row noprint" style="margin:0"><button class="btn" id="gen">Generate report</button><button class="btn sec" onclick="window.print()">Print</button></div>
+<div id="out"></div>
+</section>
+</main>
+<script>
+(function(){
+var KEY="labops-v1";
+var seed={eq:[
+{id:1,n:"Digital oscilloscope (Tektronix TBS1052B)",lab:"Electronics Lab 1",tot:8,av:6,st:"Operational",k:["oscilloscope","scope"]},
+{id:2,n:"Function generator",lab:"Electronics Lab 1",tot:8,av:7,st:"Operational",k:["function generator","signal generator","generator"]},
+{id:3,n:"DC power supply",lab:"Electronics Lab 1",tot:10,av:8,st:"Maintenance",k:["power supply","psu"]},
+{id:4,n:"Digital multimeter",lab:"Electronics Lab 2",tot:20,av:17,st:"Operational",k:["multimeter","dmm"]},
+{id:5,n:"FPGA board (DE10-Lite)",lab:"Digital Design Lab",tot:15,av:11,st:"Operational",k:["fpga","de10"]},
+{id:6,n:"Arduino Mega kit",lab:"Embedded Lab",tot:25,av:19,st:"Operational",k:["arduino"]},
+{id:7,n:"Raspberry Pi 4",lab:"Embedded Lab",tot:12,av:9,st:"Operational",k:["raspberry","pi 4"]},
+{id:8,n:"Soldering station",lab:"Electronics Lab 2",tot:10,av:6,st:"Maintenance",k:["soldering","solder"]},
+{id:9,n:"Logic analyzer",lab:"Digital Design Lab",tot:6,av:5,st:"Operational",k:["logic analyzer","analyzer"]}],
+rq:[
+{id:1,e:1,who:"Technician",d:"Probe compensation drifting, trace unstable",p:"Medium",s:"Resolved",t:"2026-09-14"},
+{id:2,e:3,who:"S. Omar",d:"No output voltage on channel 2, display shows 0.00 V",p:"High",s:"In progress",t:"2026-11-20"},
+{id:3,e:8,who:"A. Khalid",d:"Tip does not heat up, burning smell near base",p:"High",s:"Open",t:"2026-11-24"},
+{id:4,e:3,who:"Technician",d:"Knob loose, voltage reading inaccurate",p:"Low",s:"Resolved",t:"2026-10-02"}]};
+var S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.eq){S=JSON.parse(JSON.stringify(seed))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function eqById(id){return S.eq.filter(function(x){return x.id==id})[0]}
+function stClass(s){return s=="Operational"?"Operational":s=="Maintenance"?"Maintenance":""}
+function toast(m){var t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+
+/* ---------- knowledge ---------- */
+var KB={
+oscilloscope:["Connect the probe to CH1 and set the probe to 10x (match the menu setting).","Press Autoset, then adjust volts/div and time/div until two or three cycles show.","Use the 1 kHz probe-compensation terminal and turn the trimmer until the square wave has flat tops.","Set the trigger to Edge, rising, on the channel you measure. Use cursors or Measure for values."],
+multimeter:["Black lead in COM. Red lead in VΩ for voltage and resistance, or in the mA/A jack for current.","Select the function first, then the range. Start with the highest range if unsure.","Measure voltage in parallel. Measure current in series, with the circuit powered off while you connect.","Never measure resistance on a powered circuit."],
+"power supply":["Turn the output off. Set the current limit first, then the voltage.","Connect the load, then enable the output.","If the display flips from CV to CC, the load draws more than your limit.","Turn the output off before changing connections."],
+"function generator":["Pick the waveform, then set frequency and amplitude.","Set output load to High-Z or 50 Ω to match your circuit, otherwise amplitude reads wrong by a factor of two.","Enable the output only after the cables are connected."],
+soldering:["Heat to about 320–350 °C for lead-free solder.","Clean the tip on the brass wool and tin it before use.","Heat pad and lead together for 2–3 seconds, feed solder to the joint, not the iron.","Return the iron to its stand. Switch the station off when you leave."],
+fpga:["Open Quartus, create a project, and select the MAX 10 device on the DE10-Lite.","Compile, then assign pins with the Pin Planner.","Program through Programmer using USB-Blaster and the .sof file."],
+arduino:["Select the board (Mega 2560) and the right port in the IDE.","Upload the Blink sketch to confirm the board and cable work.","Power external loads separately. Do not draw more than 20 mA from one pin."],
+"logic analyzer":["Connect the ground lead first, then the channels you want.","Set the sample rate to at least 4 times the signal frequency.","Pick a trigger on a rising edge, then decode the protocol (I²C, SPI, UART)."]};
+var FAULTS=[
+{re:/no (display|screen)|blank|dark|black screen|display (off|dead)/,c:"Display or backlight problem",causes:["Unit is on standby or the brightness is turned all the way down","Loose or failed power cable or blown fuse","Failed backlight or main board (needs technician)"],fix:["Check the power cable and the rear switch.","Hold the power button for 10 seconds, then restart.","Replace the fuse with the same rating (technician only)."]},
+{re:/no output|0 ?v|zero volt|no voltage|output (off|dead)/,c:"No output",causes:["Output button is off or the current limit is set to 0","Blown output fuse or tripped protection","Faulty output terminals or cables"],fix:["Press Output and check the current-limit knob is not at 0.","Test the leads for continuity with a multimeter.","Swap the unit for a spare and log the fault."]},
+{re:/noise|noisy|unstable|drift|jitter|flicker/,c:"Unstable or noisy signal",causes:["Poor ground connection or long ground lead","Probe not compensated or set to the wrong attenuation","Trigger level or coupling set wrongly"],fix:["Use the short ground spring on the probe.","Run probe compensation and match 1x/10x.","Set trigger to Edge and enable noise reject or bandwidth limit."]},
+{re:/hot|overheat|burn|smell|smoke|melt/,c:"Overheating or burning smell",causes:["Blocked ventilation or failed fan","Short circuit on the load or a failing component","Heater element or power stage damaged"],fix:["Switch off and unplug immediately. Do not use the unit again.","Tag it out of service and notify the lab technician."]},
+{re:/not (power|turn|switch)|won.?t (turn|start|power)|dead|no power/,c:"Will not power on",causes:["No mains power at the outlet or a loose cable","Blown fuse","Internal power-supply fault"],fix:["Try another outlet and another cable.","Check the fuse holder.","Log a request if it still fails."]},
+{re:/inaccurate|wrong reading|calibrat|off by|not accurate|incorrect/,c:"Measurement error",causes:["Calibration out of date","Worn or damaged probes and leads","Wrong range or input setting"],fix:["Compare with a second instrument on a known source.","Replace the leads and retest.","Request calibration if the error remains."]},
+{re:/not (detected|recognized|found)|usb|port|upload fail|cannot connect/,c:"Connection problem",causes:["Faulty cable (charge-only USB)","Driver missing or wrong port selected","Board not powered or damaged USB chip"],fix:["Try another data-capable USB cable and port.","Reinstall the driver and reselect the port.","Press reset, then retry. Replace the board if it fails on a second PC."]},
+{re:/tip|heat up|not heat|solder/,c:"No heat",causes:["Heating element or sensor failed","Loose tip or damaged connector","Station fuse blown"],fix:["Reseat the tip and check the cable to the handle.","Measure element resistance (about 2–10 Ω).","Replace the element or station."]}];
+var AGENTS=[["qa","Q&A agent"],["diag","Diagnosis agent"],["inv","Inventory agent"],["fix","Troubleshooting agent"],["rep","Report agent"]];
+
+function findEq(t){t=t.toLowerCase();var best=null,bl=0;S.eq.forEach(function(e){e.k.forEach(function(k){if(t.indexOf(k)>-1&&k.length>bl){best=e;bl=k.length}})});return best}
+function kbKey(t){t=t.toLowerCase();var b=null,bl=0;Object.keys(KB).forEach(function(k){if(t.indexOf(k)>-1&&k.length>bl){b=k;bl=k.length}});if(!b&&/scope/.test(t))b="oscilloscope";if(!b&&/dmm/.test(t))b="multimeter";if(!b&&/psu/.test(t))b="power supply";return b}
+function fault(t){t=t.toLowerCase();for(var i=0;i<FAULTS.length;i++){if(FAULTS[i].re.test(t))return FAULTS[i]}return null}
+function ol(a){return"<ol>"+a.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ol>"}
+function ul(a){return"<ul>"+a.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ul>"}
+
+/* ---------- orchestrator ---------- */
+function route(t){
+  var l=t.toLowerCase(),sc={qa:0,diag:0,inv:0,fix:0,rep:0};
+  if(/report|summary|summar|overview|statistics/.test(l))sc.rep+=3;
+  if(/how many|available|stock|inventory|list (all )?equipment|check ?out|borrow|return/.test(l))sc.inv+=3;
+  if(fault(l)||/broken|problem|issue|not working|faulty|fails?|stopped|error/.test(l))sc.diag+=2;
+  if(/fix|troubleshoot|repair|what should i do|solve/.test(l))sc.fix+=3;
+  if(/how (do|to|can)|what is|steps|procedure|use|setup|set up|safety|explain|guide/.test(l))sc.qa+=2;
+  var top="qa",m=-1;["rep","inv","fix","diag","qa"].forEach(function(k){if(sc[k]>m){m=sc[k];top=k}});
+  return m>0?top:"qa";
+}
+function respond(t){
+  var a=route(t),e=findEq(t),tr=["Orchestrator"],h="",act=null;
+  if(a=="rep"){tr.push("Report agent","Requests DB","Inventory DB");h="<p>Here is the current laboratory summary.</p>"+summary(true);act={l:"Open full report",go:"rep"}}
+  else if(a=="inv"){tr.push("Inventory agent","Inventory DB");
+    if(e){h="<p><b>"+esc(e.n)+"</b> in "+esc(e.lab)+": <b>"+e.av+" of "+e.tot+"</b> available. Status: "+esc(e.st)+".</p>"}
+    else{var low=S.eq.filter(function(x){return x.av/x.tot<=0.6||x.st!="Operational"});h="<p>"+S.eq.length+" equipment types are tracked. Needing attention:</p>"+ul(low.map(function(x){return x.n+" – "+x.av+"/"+x.tot+" available, "+x.st}));act={l:"Open inventory",go:"inv"}}}
+  else if(a=="diag"||a=="fix"){
+    var f=fault(t);tr.push(a=="diag"?"Diagnosis agent":"Troubleshooting agent");
+    if(!f){h="<p>I need a little more detail. Tell me the equipment and what you see, for example “the power supply shows 0 V”.</p>"}
+    else{tr.push("Maintenance records");
+      var hist=e?S.rq.filter(function(r){return r.e==e.id}):[];
+      h="<p><b>"+esc(f.c)+"</b>"+(e?" on <b>"+esc(e.n)+"</b>":"")+"</p><p>Likely causes, most common first:</p>"+ul(f.causes)+"<p>Try this:</p>"+ol(f.fix);
+      if(hist.length){var last=hist[hist.length-1];h+="<p>Records: this equipment has <b>"+hist.length+"</b> earlier request(s). The latest was “"+esc(last.d)+"” ("+esc(last.s)+"). A repeat fault suggests a hardware issue, so file a request if the steps fail.</p>"}
+      if(/hot|burn|smell|smoke/.test(t.toLowerCase()))h="<p><b>Safety first:</b> switch it off and unplug it.</p>"+h;
+      act={l:"File maintenance request",req:{e:e?e.id:null,d:t,p:/hot|burn|smell|smoke|dead|no output/.test(t.toLowerCase())?"High":"Medium"}}}}
+  else{tr.push("Q&A agent","Procedure library");var k=kbKey(t);
+    if(k){h="<p><b>"+esc(k.charAt(0).toUpperCase()+k.slice(1))+" – basic procedure</b></p>"+ol(KB[k])}
+    else{h="<p>I can answer procedure questions about: "+Object.keys(KB).join(", ")+". Ask something like “how do I use the oscilloscope?”.</p>"}}
+  return{tr:tr,h:h,act:act,a:a};
+}
+function summary(short){
+  var open=S.rq.filter(function(r){return r.s!="Resolved"}),res=S.rq.length-open.length;
+  var down=S.eq.filter(function(x){return x.st!="Operational"});
+  var h="<ul><li><b>"+S.rq.length+"</b> requests logged: <b>"+open.length+"</b> open or in progress, <b>"+res+"</b> resolved.</li><li><b>"+down.length+"</b> equipment types under maintenance"+(down.length?": "+down.map(function(x){return esc(x.n)}).join(", "):"")+".</li></ul>";
+  if(short)return h;
+  var cnt={};S.rq.forEach(function(r){var n=eqById(r.e).n;cnt[n]=(cnt[n]||0)+1});
+  var rank=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]});
+  h+="<h3>Most frequent faults</h3>"+(rank.length?ul(rank.map(function(n){return n+" – "+cnt[n]+" request(s)"})):"<p>None.</p>");
+  h+="<h3>Open items</h3>"+(open.length?ul(open.map(function(r){return "#"+r.id+" "+eqById(r.e).n+" ["+r.p+"] "+r.d})):"<p>No open items.</p>");
+  var low=S.eq.filter(function(x){return x.av/x.tot<=0.6});
+  h+="<h3>Low availability</h3>"+(low.length?ul(low.map(function(x){return x.n+" – "+x.av+" of "+x.tot+" available"})):"<p>All equipment above 60% availability.</p>");
+  h+="<h3>Recommendation</h3><p>"+(open.some(function(r){return r.p=="High"})?"Resolve the high-priority items first and keep affected units out of student use until checked.":"No urgent action needed. Continue routine inspections.")+"</p>";
+  return h;
+}
+
+/* ---------- UI ---------- */
+function addMsg(cls,html){var d=document.createElement("div");d.className="msg "+cls;d.innerHTML=html;$("log").appendChild(d);$("log").scrollTop=1e9;return d}
+function go(t){["chat","inv","req","rep"].forEach(function(i){$(i).hidden=i!=t});[].forEach.call(document.querySelectorAll("#tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.t==t)});if(t=="inv")drawInv();if(t=="req")drawReq()}
+$("tabs").onclick=function(ev){var t=ev.target.dataset.t;if(t)go(t)};
+$("agents").innerHTML=AGENTS.map(function(a){return'<span class="agent" id="ag-'+a[0]+'"><i></i>'+a[1]+'</span>'}).join("");
+function lit(tr){[].forEach.call(document.querySelectorAll(".agent"),function(x){x.classList.remove("on")});AGENTS.forEach(function(a){if(tr.indexOf(a[1])>-1)$("ag-"+a[0]).classList.add("on")})}
+var smp=function(p,o){return fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:p})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw{code:"error",message:j.error};return j})}).then(function(j){if(o&&o.onText)o.onText({text:j.text});return{text:j.text}})};
+var ROLES={qa:"You are the Q&A Agent. Answer questions about laboratory equipment and procedures with clear numbered steps and safety notes.",diag:"You are the Diagnosis Agent. Diagnose the equipment problem from the user's description and the maintenance records: rank the likely causes, say what to check first, and mention relevant past requests. If the symptom is a safety risk, say so first. If information is missing, ask one short question.",inv:"You are the Inventory Agent. Answer about equipment availability, status and maintenance requests using only the data given.",fix:"You are the Troubleshooting Agent. Recommend a short ordered troubleshooting procedure a student can follow safely, and say when to stop and call a technician.",rep:"You are the Report Agent. Write a concise maintenance report from the data: totals, open items, frequent faults, low availability, and a recommendation."};
+var HIST=[];
+function ctx(){return JSON.stringify({equipment:S.eq.map(function(e){return{name:e.n,lab:e.lab,available:e.av,total:e.tot,status:e.st}}),requests:S.rq.map(function(r){return{id:r.id,equipment:eqById(r.e).n,problem:r.d,priority:r.p,status:r.s,date:r.t}})})}
+function llm(r,t,el){
+  var p=ROLES[r.a]+"\nContext: university Computer Engineering lab management system. Use only this data for lab facts and never invent equipment. Reply in the language the user writes in, as plain text with short lines (no markdown). Keep it under 180 words unless writing a report.\nDATA: "+ctx()+"\nCONVERSATION:\n"+HIST.slice(-6).join("\n")+"\nUser: "+t;
+  HIST.push("User: "+t);
+  smp(p,{cache:false,onText:function(x){el.style.whiteSpace="pre-wrap";el.textContent=x.text;$("log").scrollTop=1e9}}).then(function(o){el.textContent=o.text;HIST.push("Assistant: "+o.text.slice(0,400))}).catch(function(e){el.style.whiteSpace="";el.innerHTML=r.h;if(e&&e.code=="not_granted")smp=null})
+}
+function ask(t){
+  addMsg("u",esc(t));var r=respond(t);lit(r.tr);
+  var d=addMsg("a",'<div class="trace">'+r.tr.map(esc).join(" → ")+(smp?" → Claude":"")+'</div><div class="body">'+(smp?"<p>Thinking…</p>":r.h)+"</div>");
+  if(smp)llm(r,t,d.querySelector(".body"));
+  if(r.act){var b=document.createElement("button");b.className="btn sec sm";b.textContent=r.act.l;b.onclick=function(){if(r.act.go)go(r.act.go);else{newReq(r.act.req.e,r.act.req.d,r.act.req.p,"Chat user");b.disabled=true;b.textContent="Request filed"}};d.appendChild(b)}
+}
+$("f").onsubmit=function(ev){ev.preventDefault();var v=$("q").value.trim();if(!v)return;$("q").value="";ask(v)};
+var chips=["How do I use the oscilloscope?","The power supply shows 0 V","Soldering iron tip does not heat up","How many multimeters are available?","Generate a maintenance summary"];
+$("chips").innerHTML=chips.map(function(c){return"<button>"+esc(c)+"</button>"}).join("");
+$("chips").onclick=function(ev){if(ev.target.tagName=="BUTTON")ask(ev.target.textContent)};
+
+function newReq(eid,d,p,who){
+  if(!eid){eid=S.eq[0].id}
+  var id=S.rq.length?Math.max.apply(null,S.rq.map(function(r){return r.id}))+1:1;
+  S.rq.push({id:id,e:+eid,who:who,d:d,p:p,s:"Open",t:new Date().toISOString().slice(0,10)});
+  if(p=="High")eqById(eid).st="Maintenance";
+  save();toast("Request #"+id+" filed");drawReq();drawInv();
+}
+function drawInv(){
+  $("invb").innerHTML=S.eq.map(function(e){return"<tr><td>"+esc(e.n)+"</td><td>"+esc(e.lab)+"</td><td>"+e.av+" / "+e.tot+"</td><td class='st "+stClass(e.st)+"'>"+esc(e.st)+"</td><td><button class='btn sec sm' data-a='out' data-i='"+e.id+"'>Check out</button> <button class='btn sec sm' data-a='in' data-i='"+e.id+"'>Return</button></td></tr>"}).join("");
+}
+$("invb").onclick=function(ev){var b=ev.target;if(!b.dataset.a)return;var e=eqById(b.dataset.i);if(b.dataset.a=="out"&&e.av>0)e.av--;else if(b.dataset.a=="in"&&e.av<e.tot)e.av++;save();drawInv()};
+function drawReq(){
+  $("re").innerHTML=S.eq.map(function(e){return"<option value='"+e.id+"'>"+esc(e.n)+"</option>"}).join("");
+  $("reqb").innerHTML=S.rq.slice().reverse().map(function(r){var c=r.s=="Resolved"?"Resolved":r.s=="Open"?"Open":"Progress";return"<tr><td>"+r.id+"</td><td>"+esc(eqById(r.e).n)+"<br><small style='color:var(--mute)'>"+esc(r.who)+", "+r.t+"</small></td><td>"+esc(r.d)+"</td><td>"+r.p+"</td><td><select data-r='"+r.id+"' class='st "+c+"' aria-label='Status of request "+r.id+"'>"+["Open","In progress","Resolved"].map(function(s){return"<option"+(s==r.s?" selected":"")+">"+s+"</option>"}).join("")+"</select></td></tr>"}).join("");
+}
+$("reqb").onchange=function(ev){var id=ev.target.dataset.r;if(!id)return;var r=S.rq.filter(function(x){return x.id==id})[0];r.s=ev.target.value;
+  var still=S.rq.some(function(x){return x.e==r.e&&x.s!="Resolved"&&x.p=="High"});eqById(r.e).st=still?"Maintenance":"Operational";save();drawReq()};
+$("rf").onsubmit=function(ev){ev.preventDefault();newReq($("re").value,$("rd").value.trim(),$("rp").value,$("rn").value.trim());$("rd").value="";$("rn").value=""};
+$("gen").onclick=function(){$("out").innerHTML='<div class="report"><h2>Laboratory maintenance report</h2><p style="color:var(--mute)">Generated '+new Date().toLocaleDateString()+'</p>'+summary(false)+"</div>"};
+
+addMsg("a",'<div class="trace">Orchestrator</div><p>Hello. Describe a fault, ask how to use an instrument, check stock, or ask for a report. The orchestrator sends your message to the right agent.</p>');
+drawInv();drawReq();
+})();
+</script>
+</body>
+</html>
